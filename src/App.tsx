@@ -9,15 +9,23 @@ import {
 import { TodoItem } from "./components/TodoItem/TodoItem";
 import { useTodos } from "./hooks/useTodos";
 import { useMemo, useState } from "react";
-
-const TODOS_PER_PAGE = 6;
+import { usePagination } from "./hooks/usePagination";
+import { Button } from "./components/ui/button";
 
 function App() {
-  const { todos, loading, error, refetch, deleteTodo, updateTodo, addTodo } =
-    useTodos();
   const [newTodoTitle, setNewTodoTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+
+  const { todos, loading, error, refetch, deleteTodo, updateTodo, addTodo } =
+    useTodos();
+  const {
+    currentPage,
+    totalPages,
+    paginatedTodos,
+    filteredTodos,
+    getPageNumbers,
+    handlePageChange,
+  } = usePagination(todos, searchQuery);
 
   const handleAddTodo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,61 +35,16 @@ function App() {
     }
   };
 
-  const filteredTodos = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return todos;
-    }
-    return todos.filter((todo) =>
-      todo.title.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
-  }, [searchQuery, todos]);
+  const { completedCount, pendingCount } = useMemo(() => {
+    const completedCount = filteredTodos.filter(
+      (todo) => todo.completed,
+    ).length;
 
-  const totalPages = Math.ceil(filteredTodos.length / TODOS_PER_PAGE);
-  const paginatedTodos = useMemo(() => {
-    const startIndex = (currentPage - 1) * TODOS_PER_PAGE;
-    return filteredTodos.slice(startIndex, startIndex + TODOS_PER_PAGE);
-  }, [currentPage, filteredTodos]);
-
-  const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
-  };
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    const maxVisiblePages = 5;
-
-    if (totalPages <= maxVisiblePages) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 4; i++) {
-          pages.push(i);
-        }
-        pages.push("...");
-        pages.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1);
-        pages.push("...");
-        for (let i = totalPages - 3; i <= totalPages; i++) {
-          pages.push(i);
-        }
-      } else {
-        pages.push(1);
-        pages.push("...");
-        pages.push(currentPage - 1);
-        pages.push(currentPage);
-        pages.push(currentPage + 1);
-        pages.push("...");
-        pages.push(totalPages);
-      }
-    }
-
-    return pages;
-  };
+    return {
+      completedCount,
+      pendingCount: filteredTodos.length - completedCount,
+    };
+  }, [filteredTodos]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -102,7 +65,7 @@ function App() {
                 </p>
               </div>
             </div>
-            <button
+            <Button
               onClick={refetch}
               className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80 disabled:opacity-50"
               aria-label="Refresh todos"
@@ -110,7 +73,7 @@ function App() {
               <RefreshCw
                 className={`h-5 w-5 ${loading ? "animate-spin" : ""}`}
               />
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -125,14 +88,14 @@ function App() {
               className="flex-1 rounded-xl border border-border bg-card px-4 py-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               aria-label="New todo title"
             />
-            <button
+            <Button
               type="submit"
               disabled={!newTodoTitle.trim()}
               className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               <Plus className="h-5 w-5" />
               <span className="hidden sm:inline">Add Todo</span>
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -160,15 +123,10 @@ function App() {
           </span>
           <span>
             Completed:{" "}
-            <strong className="text-primary">
-              {filteredTodos.filter((t) => t.completed).length}
-            </strong>
+            <strong className="text-primary">{completedCount}</strong>
           </span>
           <span>
-            Pending:{" "}
-            <strong className="text-amber-500">
-              {filteredTodos.filter((t) => !t.completed).length}
-            </strong>
+            Pending: <strong className="text-amber-500">{pendingCount}</strong>
           </span>
         </div>
 
@@ -216,14 +174,14 @@ function App() {
             className="mt-8 flex items-center justify-center gap-1"
             aria-label="Pagination"
           >
-            <button
+            <Button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
               className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80 disabled:opacity-50"
               aria-label="Previous page"
             >
               <ChevronLeft className="h-5 w-5" />
-            </button>
+            </Button>
 
             <div className="flex items-center gap-1">
               {getPageNumbers().map((page, index) =>
@@ -235,7 +193,7 @@ function App() {
                     ...
                   </span>
                 ) : (
-                  <button
+                  <Button
                     key={page}
                     onClick={() => handlePageChange(page as number)}
                     className={`flex h-10 w-10 items-center justify-center rounded-lg font-medium transition-colors ${
@@ -247,19 +205,19 @@ function App() {
                     aria-current={currentPage === page ? "page" : undefined}
                   >
                     {page}
-                  </button>
+                  </Button>
                 ),
               )}
             </div>
 
-            <button
+            <Button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
               className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80 disabled:opacity-50"
               aria-label="Next page"
             >
               <ChevronRight className="h-5 w-5" />
-            </button>
+            </Button>
           </nav>
         )}
 

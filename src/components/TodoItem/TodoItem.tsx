@@ -2,11 +2,12 @@ import type { Todo } from "@/types/todo";
 import "./todoItem.css";
 import { Check, CheckCircle2, Circle, Pencil, Trash2, X } from "lucide-react";
 import { useCallback, useState } from "react";
+import { Button } from "../ui/button";
 
 interface TodoItemProps {
   todo: Todo;
-  onDelete: (id: number) => Promise<void>;
-  onUpdate: (id: number, updatedFields: Partial<Todo>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onUpdate: (id: string, updatedFields: Partial<Todo>) => Promise<void>;
 }
 
 export function TodoItem({ todo, onDelete, onUpdate }: TodoItemProps) {
@@ -35,27 +36,32 @@ export function TodoItem({ todo, onDelete, onUpdate }: TodoItemProps) {
     return (
       <article className="todo-item todo-item--editing">
         <div className="todo-item__edit-container">
-          <label className="todo-item__edit-label">Edit Todo Title</label>
+          <label
+            htmlFor={`edit-title-${todo.id}`}
+            className="todo-item__edit-label"
+          >
+            Edit Todo Title
+          </label>
           <textarea
+            id={`edit-title-${todo.id}`}
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
             className="todo-item__edit-textarea"
             autoFocus
             rows={3}
             placeholder="Enter todo title..."
-            aria-label="Edit todo title"
           />
         </div>
         <div className="todo-item__edit-footer">
-          <button
+          <Button
             onClick={handleCancelEdit}
             className="todo-item__edit-btn todo-item__edit-btn--cancel"
             aria-label="Cancel editing"
           >
             <X className="h-4 w-4" />
             <span>Cancel</span>
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleSaveEdit}
             disabled={!editTitle.trim()}
             className="todo-item__edit-btn todo-item__edit-btn--save"
@@ -63,7 +69,7 @@ export function TodoItem({ todo, onDelete, onUpdate }: TodoItemProps) {
           >
             <Check className="h-4 w-4" />
             <span>Save</span>
-          </button>
+          </Button>
         </div>
       </article>
     );
@@ -90,20 +96,20 @@ export function TodoItem({ todo, onDelete, onUpdate }: TodoItemProps) {
         </div>
 
         <div className="todo-item__actions">
-          <button
+          <Button
             className="todo-item__action-btn"
             onClick={() => setIsEditing(true)}
             aria-label={`Edit "${todo.title}"`}
           >
             <Pencil className="h-4 w-4" />
-          </button>
-          <button
+          </Button>
+          <Button
             className="todo-item__action-btn todo-item__action-btn--delete"
             onClick={handleDelete}
             aria-label={`Delete "${todo.title}"`}
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </div>
       <div className="todo-item__status">
